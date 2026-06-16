@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>EXT-10328 Shift Key Nav Page 1</title>
+    </head>
+    <body>
+        <div id="soft-navigation-for-shift-key-navigation">
+            <h1 id="soft-navigation-for-shift-key-navigation__heading">
+                EXT-10328 Shift-Key Navigation Test Page
+            </h1>
+            <p>
+                This page exists to reproduce EXT-10328: the picker captured
+                <code>systemPages</code> at picker-open time and didn't refresh them when
+                the tab's keypage match changed mid-pick. Two Arvoldek keypages match this
+                page by <code>document.title</code> and the button below toggles between
+                them, also flipping <code>location.hash</code> so the agent observes a URL
+                change without reloading the page (which would kill the picker iframe).
+                With the bug, the saved node's <code>systemPages</code> still reflects the
+                open-time title; with the fix, it reflects the title at confirm time.
+            </p>
+            <button
+                id="soft-navigation-for-shift-key-navigation__toggle-page"
+                type="button"
+            >
+                Toggle Page Title
+            </button>
+        </div>
+
+        <script>
+            (function () {
+                const PAGE_1_TITLE = 'EXT-10328 Shift Key Nav Page 1';
+                const PAGE_2_TITLE = 'EXT-10328 Shift Key Nav Page 2';
+                const button = document.getElementById(
+                    'soft-navigation-for-shift-key-navigation__toggle-page'
+                );
+                button.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    const nextIsPage2 = document.title === PAGE_1_TITLE;
+                    // First URL change with the still-stale title. The
+                    // agent's notifier re-evaluates tabTitleMatcher here
+                    // and (re-)matches the open-time keypage — we discard
+                    // this pass.
+                    location.hash = '#pending';
+                    document.title = nextIsPage2 ? PAGE_2_TITLE : PAGE_1_TITLE;
+                    // After Chrome propagates the new document.title into
+                    // its tab metadata, a second URL change fires another
+                    // chrome.tabs.onUpdated. The notifier now sees the
+                    // updated title and matches the destination keypage.
+                    // A single combined tick wasn't enough on CI runners
+                    // (timing/scheduling jitter under xvfb + container
+                    // CPU pressure), so we drive two explicit events.
+                    setTimeout(function () {
+                        location.hash = nextIsPage2 ? '#page=2' : '#page=1';
+                    }, 500);
+                });
+            })();
+        </script>
+    </body>
+</html>
