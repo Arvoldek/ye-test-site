@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- Neutral title on purpose: it must NOT match the tab-title keypages
+             ("EXT-10328 Shift Key Nav Page 1/2") so that only the DOM-selector
+             keypages match this page. -->
+        <title>DOM Keypage Soft Nav Test</title>
+    </head>
+    <body>
+        <div id="soft-navigation-for-shift-key-navigation">
+            <h1
+                id="soft-navigation-for-shift-key-navigation__heading"
+                class="soft-navigation-for-shift-key-navigation__heading__page1"
+            >
+                EXT-10328 Shift-Key Navigation Test Page
+            </h1>
+            <p>
+                DOM-selector variant of the EXT-10328 soft-nav page. The heading's CSS
+                class toggles between <code>…__heading__page1</code> and
+                <code>…__heading__page2</code> (matched by the Page 1 / Page 2 DOM-selector
+                keypages), while <code>document.title</code> stays constant so the tab-title
+                keypages never match here. The button also flips
+                <code>location.hash</code> so the agent re-evaluates the matched set without
+                reloading the page (which would kill the picker iframe).
+            </p>
+            <button
+                id="soft-navigation-for-shift-key-navigation__toggle-page"
+                type="button"
+            >
+                Toggle Page Class
+            </button>
+        </div>
+
+        <script>
+            (function () {
+                const PAGE_1_CLASS =
+                    'soft-navigation-for-shift-key-navigation__heading__page1';
+                const PAGE_2_CLASS =
+                    'soft-navigation-for-shift-key-navigation__heading__page2';
+                const button = document.getElementById(
+                    'soft-navigation-for-shift-key-navigation__toggle-page'
+                );
+                const h1 = document.getElementById(
+                    'soft-navigation-for-shift-key-navigation__heading'
+                );
+                button.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    const nextIsPage2 = h1.className === PAGE_1_CLASS;
+                    // First URL change while the heading class is still stale —
+                    // the agent re-evaluates the matched set on this hash change.
+                    location.hash = '#pending';
+                    h1.className = nextIsPage2 ? PAGE_2_CLASS : PAGE_1_CLASS;
+                    // A second URL change after the class has flipped, mirroring
+                    // the tab-title page: a single combined tick wasn't reliable
+                    // under xvfb + container CPU pressure, so we drive two.
+                    setTimeout(function () {
+                        location.hash = nextIsPage2 ? '#page=2' : '#page=1';
+                    }, 500);
+                });
+            })();
+        </script>
+    </body>
+</html>
